@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>گوگل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body {
+    font-family:'Vazirmatn', Tahoma, sans-serif;
+    background:#8fd3ff;
+    color:#222;
+    overflow-x:hidden;
+    transition:color .6s;
+  }
+  body.st3, body.st4 { color:#c9b8b8; }
+
+  /* ---------- overlays ---------- */
+  #vignette {
+    position:fixed; inset:0; pointer-events:none; z-index:40;
+    background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.85) 100%);
+    opacity:0;
+  }
+  #flashlight {
+    position:fixed; inset:0; pointer-events:none; z-index:41; opacity:0;
+    background:radial-gradient(circle 230px at var(--mx,50%) var(--my,50%),
+      transparent 0%, rgba(0,0,0,.55) 55%, rgba(0,0,0,.97) 80%);
+  }
+  #blood {
+    position:fixed; top:0; left:0; right:0; height:0; z-index:42; pointer-events:none;
+    opacity:0; transition:opacity 1.2s;
+  }
+  body.st3 #blood, body.st4 #blood { opacity:1; }
+  .drip {
+    position:absolute; top:-10px; width:16px; border-radius:0 0 10px 10px;
+    background:linear-gradient(#5e0000, #b30000 60%, #e10606);
+    animation:dripGrow 6s ease-in infinite;
+    transform-origin:top;
+  }
+  @keyframes dripGrow {
+    0% { height:0; }
+    60% { height:var(--h,180px); }
+    100% { height:var(--h,180px); }
+  }
+  .drip::after {
+    content:''; position:absolute; bottom:-8px; left:50%; transform:translateX(-50%);
+    width:10px; height:10px; border-radius:50%; background:#e10606;
+  }
+
+  #splats { position:fixed; inset:0; z-index:42; pointer-events:none; overflow:hidden; }
+  .splat {
+    position:absolute; border-radius:42% 58% 55% 45% / 50% 44% 56% 50%;
+    background:radial-gradient(circle, rgba(150,0,0,.9) 0%, rgba(100,0,0,.55) 55%, transparent 72%);
+    animation:splatFade 2.4s ease-out forwards;
+  }
+  @keyframes splatFade { 0%{opacity:0; transform:scale(.4)} 12%{opacity:.95; transform:scale(1)} 100%{opacity:0; transform:scale(1.15)} }
+
+  #spider {
+    position:fixed; top:-50px; left:-50px; z-index:45; font-size:36px;
+    opacity:0; pointer-events:none; transition:opacity 1s;
+    filter:drop-shadow(0 0 6px rgba(0,0,0,.6));
+  }
+  body.st3 #spider, body.st4 #spider { opacity:.95; animation:crawl 8s linear infinite; }
+  @keyframes crawl {
+    0% { top:-50px; left:-50px; transform:rotate(0deg); }
+    25% { top:30vh; left:35vw; transform:rotate(90deg); }
+    50% { top:60vh; left:20vw; transform:rotate(180deg); }
+    75% { top:85vh; left:70vw; transform:rotate(270deg); }
+    100% { top:110vh; left:110vw; transform:rotate(360deg); }
+  }
+
+  #flashface {
+    position:fixed; z-index:44; pointer-events:none; opacity:0;
+    transition:opacity .12s;
+    filter:drop-shadow(0 0 18px rgba(120,0,0,.7));
+  }
+
+  #toast {
+    position:fixed; bottom:70px; left:50%; transform:translateX(-50%) translateY(20px);
+    z-index:60; pointer-events:none; opacity:0; transition:opacity .5s, transform .5s;
+    background:rgba(20,0,0,.88); color:#ff8080; border:1px solid #5a0000;
+    padding:12px 26px; border-radius:12px; font-size:15px; font-weight:700;
+    max-width:86vw; text-align:center; line-height:1.9;
+  }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  #flicker {
+    position:fixed; inset:0; background:#000; opacity:0; pointer-events:none; z-index:43;
+  }
+  body.flick #flicker { opacity:.75; }
+
+  #depth {
+    position:fixed; bottom:14px; left:14px; z-index:50; direction:ltr;
+    font-size:13px; letter-spacing:1px; padding:6px 12px; border-radius:20px;
+    background:rgba(255,255,255,.75); color:#111; font-weight:700;
+    transition:background .8s, color .8s;
+  }
+  body.st2 #depth { background:rgba(20,10,30,.7); color:#b9a8d8; }
+  body.st3 #depth, body.st4 #depth { background:rgba(40,0,0,.8); color:#ff5555; }
+
+  #soundBtn {
+    position:fixed; top:14px; left:14px; z-index:50; cursor:pointer;
+    font-size:20px; width:44px; height:44px; border:none; border-radius:50%;
+    background:rgba(255,255,255,.8); box-shadow:0 2px 8px rgba(0,0,0,.2);
+  }
+  body.st3 #soundBtn, body.st4 #soundBtn { background:rgba(40,0,0,.8); }
+
+  /* ---------- sections ---------- */
+  section { position:relative; }
+
+  /* hero */
+  #hero {
+    min-height:130vh; display:flex; flex-direction:column;
+    align-items:center; justify-content:flex-start; padding-top:16vh;
+  }
+  #logo {
+    direction:ltr; font-family:'Lalezar', cursive; display:flex;
+    font-size:clamp(64px, 13vw, 150px); line-height:1; user-select:none;
+  }
+  #logo span { display:inline-block; transition:transform .15s; position:relative; }
+  #logo span.tw { transform:rotate(8deg) scale(1.12) translateY(4px); }
+  body.st3 #logo span, body.st4 #logo span {
+    text-shadow:0 0 18px rgba(255,0,0,.55), 0 6px 22px rgba(120,0,0,.8);
+  }
+  body.st3 #logo span::after, body.st4 #logo span::after {
+    content:''; position:absolute; top:88%; left:52%; width:7px; height:0;
+    background:linear-gradient(#7a0000, #e10606); border-radius:0 0 6px 6px;
+    animation:logoDrip 3.2s ease-in infinite;
+  }
+  @keyframes logoDrip { 0%{height:0} 70%{height:46px} 100%{height:52px} }
+
+  #tagline {
+    margin-top:10px; font-size:clamp(14px,2.4vw,20px); font-weight:700;
+    color:#2a6bb5; transition:color .8s;
+  }
+  body.st1 #tagline { color:#5a6b7d; }
+  body.st2 #tagline { color:#7d5aa8; }
+  body.st3 #tagline, body.st4 #tagline { color:#a33; }
+
+  #searchbar {
+    margin-top:34px; width:min(560px, 86vw); height:56px; border-radius:28px;
+    background:#fff; display:flex; align-items:center; gap:12px; padding:0 20px;
+    box-shadow:0 3px 14px rgba(0,0,0,.15); border:2px solid transparent;
+    transition:box-shadow .5s, border-color .5s, background .8s;
+  }
+  body.st2 #searchbar { box-shadow:0 0 22px rgba(120,60,200,.35); border-color:#3a2a55; background:#efe9f7; }
+  body.st3 #searchbar, body.st4 #searchbar {
+    box-shadow:0 0 26px rgba(200,0,0,.4); border-color:#5a0000; background:#1a0505; color:#e8b8b8;
+  }
+  #searchbar input {
+    flex:1; border:none; outline:none; background:transparent;
+    font-family:inherit; font-size:17px; color:inherit;
+  }
+  body.st3 #searchbar input, body.st4 #searchbar input { color:#ff9d9d; }
+  #searchbar .mag { font-size:20px; }
+
+  #buttons { margin-top:28px; display:flex; gap:14px; }
+  #buttons button {
+    font-family:inherit; font-size:15px; font-weight:700; cursor:pointer;
+    border:none; border-radius:8px; padding:11px 20px;
+    background:#f4f4f4; color:#333; box-shadow:0 1px 4px rgba(0,0,0,.15);
+    transition:background .8s, color .8s;
+  }
+  #buttons button:first-child { background:#4285F4; color:#fff; }
+  body.st3 #buttons button, body.st4 #buttons button { background:#2a0808; color:#e08585; box-shadow:none; }
+  body.st3 #buttons button:first-child, body.st4 #buttons button:first-child { background:#7a0000; color:#ffd9d9; }
+
+  #scrollHint {
+    margin-top:9vh; font-size:15px; color:#3a7abf; animation:bounce 1.6s infinite;
+    font-weight:700;
+  }
+  body.st2 #scrollHint { color:#8a6ab8; }
+  body.st3 #scrollHint, body.st4 #scrollHint { color:#c05050; animation:shakeHint .4s infinite; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(10px)} }
+  @keyframes shakeHint { 0%,100%{transform:translate(0,0)} 25%{transform:translate(-3px,2px)} 75%{transform:translate(3px,-2px)} }
+
+  .doodle {
+    position:absolute; font-size:clamp(28px,5vw,54px); user-select:none; pointer-events:none;
+    animation:floaty 5s ease-in-out infinite; transition:opacity 1.5s, filter 1.5s;
+  }
+  @keyframes floaty { 0%,100%{transform:translateY(0) rotate(-4deg)} 50%{transform:translateY(-18px) rotate(5deg)} }
+  body.st2 .doodle { filter:grayscale(.7) blur(.6px); opacity:.5; }
+  body.st3 .doodle, body.st4 .doodle { filter:grayscale(1) blur(1px) brightness(.45); opacity:.4; }
+
+  /* results */
+  #results { min-height:170vh; padding:12vh 6vw; direction:rtl; }
+  #results h2 { font-size:22px; margin-bottom:26px; opacity:.85; }
+  .result {
+    max-width:640px; margin:0 auto 34px; position:relative; min-height:96px;
+  }
+  .result .layer { position:absolute; inset:0; transition:opacity 1s; }
+  .result .layer.future { opacity:0; }
+  .result .url { font-size:13px; color:#1a7a3c; direction:ltr; text-align:right; }
+  .result .title { font-size:20px; color:#1a0dab; font-weight:700; margin:4px 0; }
+  .result .desc { font-size:15px; color:#444; line-height:1.9; }
+  body.st2 .result .url { color:#6a9a7c; }
+  body.st3 .result .url, body.st4 .result .url { color:#7a2020; }
+  .result .layer.future .title { color:#c22; }
+  .result .layer.future .desc { color:#a89090; }
+  body:not(.st0):not(.st1) .result { background:rgba(10,5,15,.35); padding:14px 16px; border-radius:10px; }
+
+  /* darkness */
+  #dark {
+    min-height:150vh; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; text-align:center; padding:0 6vw;
+  }
+  #dark h1 {
+    font-family:'Lalezar', cursive; font-size:clamp(34px,7vw,72px); color:#b9a8d8;
+    position:relative;
+  }
+  body.st3 #dark h1, body.st4 #dark h1 { color:#ff3b3b; }
+  #dark p { margin-top:18px; font-size:clamp(15px,2.6vw,20px); color:#8877aa; max-width:520px; line-height:2; }
+  body.st3 #dark p, body.st4 #dark p { color:#a05555; }
+
+  .glitch { animation:glitchAnim 2.4s infinite steps(1); }
+  @keyframes glitchAnim {
+    0%,88%,100% { transform:translate(0); text-shadow:none; }
+    90% { transform:translate(-4px,2px) skewX(8deg); text-shadow:3px 0 #f0f, -3px 0 #0ff; }
+    93% { transform:translate(4px,-2px) skewX(-6deg); text-shadow:-3px 0 #f0f, 3px 0 #0ff; }
+    96% { transform:translate(-2px,1px); text-shadow:2px 0 #f00; }
+  }
+
+  .eyePair { position:absolute; display:flex; gap:14px; opacity:0; transition:opacity 1.2s; }
+  body.st2 .eyePair, body.st3 .eyePair, body.st4 .eyePair { opacity:1; }
+  .eye {
+    width:34px; height:34px; background:#e8e2d8; border-radius:50%;
+    position:relative; box-shadow:0 0 14px rgba(255,255,240,.25);
+    animation:blink 4.5s infinite;
+  }
+  .eye::after {
+    content:''; position:absolute; top:50%; left:50%; width:13px; height:13px;
+    margin:-6.5px 0 0 -6.5px; border-radius:50%; background:#120a0a;
+    transform:translate(var(--px,0px), var(--py,0px));
+    transition:transform .08s linear;
+  }
+  @keyframes blink { 0%,92%,100%{transform:scaleY(1)} 95%{transform:scaleY(.08)} }
+
+  /* hell */
+  #hell {
+    min-height:150vh; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; text-align:center; padding:0 6vw;
+  }
+  #face { width:min(58vmin,420px); filter:drop-shadow(0 0 40px rgba(150,0,0,.6)); animation:breathe 3.4s ease-in-out infinite; }
+  @keyframes breathe { 0%,100%{transform:scale(1)} 50%{transform:scale(1.045)} }
+  #hell h1 { font-family:'Lalezar',cursive; font-size:clamp(30px,6vw,60px); color:#ff2222; margin-top:26px; }
+  #hell p { margin-top:14px; color:#c08585; font-size:clamp(14px,2.4vw,19px); line-height:2.1; max-width:540px; }
+
+  /* end */
+  #end {
+    min-height:110vh; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; text-align:center; padding:0 6vw;
+  }
+  #end h1 { font-family:'Lalezar',cursive; font-size:clamp(26px,5vw,48px); color:#d8c9c9; }
+  #end p { margin-top:16px; color:#8a6a6a; line-height:2.2; max-width:520px; }
+  #backBtn {
+    margin-top:34px; font-family:inherit; font-size:16px; font-weight:700; cursor:pointer;
+    background:#5a0000; color:#ffd9d9; border:none; border-radius:10px; padding:14px 30px;
+  }
+  #footer { margin-top:8vh; font-size:12px; color:#5a4444; }
+
+  /* jumpscare */
+  #scare {
+    position:fixed; inset:0; z-index:100; background:#000; display:none;
+    align-items:center; justify-content:center;
+  }
+  #scare.active { display:flex; }
+  #scare svg { width:92vmin; animation:scareIn .8s cubic-bezier(.2,2.4,.4,1) both, scareShake .09s .8s infinite; }
+  @keyframes scareIn { from{transform:scale(.05) rotate(-14deg); opacity:0} to{transform:scale(1.15) rotate(0); opacity:1} }
+  @keyframes scareShake { 0%{transform:translate(0,0) scale(1.15)} 25%{transform:translate(-14px,9px) scale(1.18)} 50%{transform:translate(11px,-12px) scale(1.13)} 75%{transform:translate(-8px,-7px) scale(1.17)} 100%{transform:translate(9px,10px) scale(1.15)} }
+  #scareText {
+    position:absolute; bottom:8vh; width:100%; text-align:center; direction:rtl;
+    font-family:'Lalezar',cursive; font-size:clamp(24px,5vw,44px); color:#ff1a1a;
+    text-shadow:0 0 24px rgba(255,0,0,.8);
+  }
+
+  body.shake { animation:bodyShake .35s infinite; }
+  @keyframes bodyShake {
+    0%,100%{margin-left:0} 25%{margin-left:-6px} 75%{margin-left:6px}
+  }
+</style>
+</head>
+<body class="st0">
+
+  <button id="soundBtn" title="صدا">🔊</button>
+  <div id="depth">عمق: 0m</div>
+  <div id="vignette"></div>
+  <div id="flashlight"></div>
+  <div id="blood"></div>
+  <div id="splats"></div>
+  <div id="spider">🕷️</div>
+  <div id="flashface"></div>
+  <div id="toast"></div>
+  <div id="flicker"></div>
+
+  <div id="scare">
+    <svg viewBox="0 0 200 260">
+      <ellipse cx="100" cy="120" rx="86" ry="116" fill="#cfc4b6"/>
+      <ellipse cx="100" cy="120" rx="86" ry="116" fill="url(#skinGrad)"/>
+      <defs>
+        <radialGradient id="skinGrad" cx="50%" cy="40%">
+          <stop offset="60%" stop-color="transparent"/>
+          <stop offset="100%" stop-color="#3a2a20"/>
+        </radialGradient>
+      </defs>
+      <path d="M40 60 L58 92 M160 60 L142 92 M100 8 L100 44 M30 150 L52 160 M170 150 L148 160" stroke="#4a3628" stroke-width="2.5" fill="none"/>
+      <ellipse cx="64" cy="104" rx="24" ry="30" fill="#0a0505"/>
+      <ellipse cx="136" cy="104" rx="24" ry="30" fill="#0a0505"/>
+      <circle cx="64" cy="110" r="7" fill="#ff1a1a"/>
+      <circle cx="136" cy="110" r="7" fill="#ff1a1a"/>
+      <ellipse cx="100" cy="196" rx="34" ry="50" fill="#160202"/>
+      <path d="M70 168 Q100 158 130 168 L130 178 Q100 170 70 178 Z" fill="#e8e0d0"/>
+      <path d="M72 226 Q100 236 128 226 L128 218 Q100 226 72 218 Z" fill="#e8e0d0"/>
+    </svg>
+    <div id="scareText">گفتم نری... حالا موندی؟</div>
+  </div>
+
+  <!-- ============ Hero: Google بچگانه ============ -->
+  <section id="hero">
+    <div class="doodle" style="top:8%; right:8%;">🌞</div>
+    <div class="doodle" style="top:18%; left:10%; animation-delay:.8s;">☁️</div>
+    <div class="doodle" style="top:44%; right:6%; animation-delay:1.4s;">🎈</div>
+    <div class="doodle" style="top:60%; left:7%; animation-delay:.4s;">🍭</div>
+    <div class="doodle" style="top:30%; left:22%; animation-delay:2s; font-size:30px;">🦋</div>
+    <div class="doodle" style="top:70%; right:18%; animation-delay:1s; font-size:30px;">⭐</div>
+
+    <div id="logo">
+      <span>G</span><span>o</span><span>o</span><span>g</span><span>l</span><span>e</span>
+    </div>
+    <div id="tagline">سلام بچه‌ها! امروز چی کشف کنیم؟ 🌈</div>
+
+    <div id="searchbar">
+      <span class="mag">🔍</span>
+      <input id="searchInput" placeholder="جستجو در گوگل" readonly>
+    </div>
+
+    <div id="buttons">
+      <button id="btn1">جستجو در گوگل</button>
+      <button id="btn2">احتمالاً خوش‌شانسم</button>
+    </div>
+
+    <div id="scrollHint">⬇️ براى دیدن بقیه اسکرول کن ⬇️</div>
+  </section>
+
+  <!-- ============ نتایج جستجو ============ -->
+  <section id="results">
+    <h2>نتایج (تقریباً ۶۶۶,۰۰۰,۰۰۰ مورد — ۰٫۰۰ ثانیه)</h2>
+
+    <div class="result">
+      <div class="layer past">
+        <div class="url">https://kids.google.com › candy</div>
+        <div class="title">🍭 ۱۰ روش ساخت آب‌نبات پفکی در خانه</div>
+        <div class="desc">با شیر، شکر و کمی رنگ خوراکی، آب‌نبات‌های ابری درست کن! بچه‌ها عاشقش می‌شن.</div>
+      </div>
+      <div class="layer future">
+        <div class="url">https://missing.google.com › case-13</div>
+        <div class="title">پرونده #۱۳: ناپدیدی سارا، ۹ ساله</div>
+        <div class="desc">آخرین چشم‌دید: زیرزمین خانه، ساعت ۲۳:۴۷. دوربین ثبت کرده صدای خنده‌اش هنوز آنجاست. هیچ‌کس پایین نرفته.</div>
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="layer past">
+        <div class="url">https://fun.google.com › cartoons</div>
+        <div class="title">🎈 بهترین انیمیشن‌های کارتونی برای بچه‌ها</div>
+        <div class="desc">فهرست کامل پینوکیو، شرک و بامبی — آماده تماشا!</div>
+      </div>
+      <div class="layer future">
+        <div class="url">https://fun.google.com › pinocchio-real</div>
+        <div class="title">پینوکیو ۳۷ بچه را خورد. هیچ‌کس نپرسید بچه‌ها کجا رفتند.</div>
+        <div class="desc">چوبش هنوز از استخوان آن‌ها ساخته شده. تو هم می‌توانی سفارش بدهی.</div>
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="layer past">
+        <div class="url">https://diy.google.com › treehouse</div>
+        <div class="title">🌳 ساخت خانه درختی، مرحله به مرحله</div>
+        <div class="desc">یک پروژه عالی برای تعطیلات! فقط یک مته و اره می‌خواهد.</div>
+      </div>
+      <div class="layer future">
+        <div class="url">https://diy.google.com › your-treehouse</div>
+        <div class="title">خانه درختی شما آماده است 🌲</div>
+        <div class="desc">امشب تنها می‌خوابی؟ ما درخت را به پنجره‌ات نزدیک کرده‌ایم. حالا می‌بیندت.</div>
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="layer past">
+        <div class="url">https://play.google.com › coloring</div>
+        <div class="title">🖍️ لوح‌فام‌های رنگ‌آمیزی رایگان</div>
+        <div class="desc">از شخصیت‌های کارتونی تا حیوانات بامزه — دانلود کن و رنگ کن!</div>
+      </div>
+      <div class="layer future">
+        <div class="url">https://play.google.com › live-feed</div>
+        <div class="title">تصویر زنده از اتاق تو</div>
+        <div class="desc">بله، همین اتاق. نور پشت سرت را خاموش کن. دیر می‌کنی.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ تاریکی ============ -->
+  <section id="dark">
+    <div class="eyePair" style="top:12%; right:14%;"><div class="eye"></div><div class="eye"></div></div>
+    <div class="eyePair" style="top:30%; left:10%;"><div class="eye"></div><div class="eye"></div></div>
+    <div class="eyePair" style="top:64%; right:8%;"><div class="eye"></div><div class="eye"></div></div>
+    <div class="eyePair" style="top:80%; left:18%;"><div class="eye"></div><div class="eye"></div></div>
+    <div class="eyePair" style="top:48%; right:44%;"><div class="eye"></div><div class="eye"></div></div>
+
+    <h1 class="glitch">کجا داری می‌ری؟</h1>
+    <p>نمی‌بینی که توی تاریکی چند جفت چشم باز شده؟<br>هرچه پایین‌تر می‌روی، نزدیک‌تر می‌آیند.</p>
+  </section>
+
+  <!-- ============ جهنم ============ -->
+  <section id="hell">
+    <svg id="face" viewBox="0 0 200 260">
+      <ellipse cx="100" cy="120" rx="86" ry="116" fill="#b8a898"/>
+      <path d="M40 60 L58 92 M160 60 L142 92 M100 8 L100 44 M30 150 L52 160 M170 150 L148 160 M60 220 L74 196 M140 220 L126 196" stroke="#3a2a20" stroke-width="2.5" fill="none"/>
+      <ellipse cx="64" cy="104" rx="24" ry="30" fill="#0a0505"/>
+      <ellipse cx="136" cy="104" rx="24" ry="30" fill="#0a0505"/>
+      <circle cx="64" cy="112" r="7" fill="#ff1a1a"/>
+      <circle cx="136" cy="112" r="7" fill="#ff1a1a"/>
+      <ellipse cx="100" cy="196" rx="34" ry="50" fill="#160202"/>
+      <path d="M70 168 Q100 158 130 168 L130 178 Q100 170 70 178 Z" fill="#e8e0d0"/>
+      <path d="M72 226 Q100 236 128 226 L128 218 Q100 226 72 218 Z" fill="#e8e0d0"/>
+    </svg>
+    <h1>هنوز داری اسکرول می‌کنی؟</h1>
+    <p>خوبه. یعنی هنوز می‌ترسی.<br>ترسیدن یعنی زنده‌ای. یعنی هنوز می‌توانم بشنوت.</p>
+  </section>
+
+  <!-- ============ پایان ============ -->
+  <section id="end">
+    <h1>پایین که اومدی، دیگر برگشتنی نیست.</h1>
+    <p>من همان‌جام. پشت صفحه، پشت اسکرول، پشت شانه‌ات.<br>هر وقت دلت خواست سر به بالا بگذاری، یادت باشد: من هم آنجام.</p>
+    <button id="backBtn">⬆️ برگرد بالا (اگه جراتش رو داری)</button>
+    <div id="footer">گوگل ۲۰۲۶ — همه حقوق تاریک محفوظ است</div>
+  </section>
+
+<script>
+(function(){
+  'use strict';
+  const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
+  const lerp = (a,b,t)=>a+(b-a)*t;
+  const smooth = (a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+  function hexToRgb(h){ h=h.replace('#',''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+  function lerpColor(c1,c2,t){
+    const a=hexToRgb(c1), b=hexToRgb(c2);
+    return `rgb(${Math.round(lerp(a[0],b[0],t))},${Math.round(lerp(a[1],b[1],t))},${Math.round(lerp(a[2],b[2],t))})`;
+  }
+  function ramp(stops, p){
+    if(p<=stops[0][0]) return stops[0][1];
+    for(let i=0;i<stops.length-1;i++){
+      if(p<=stops[i+1][0]){
+        const t=(p-stops[i+1][0])/(stops[i+1][0]-stops[i][0]);
+        return lerpColor(stops[i][1],stops[i+1][1],t);
+      }
+    }
+    return stops[stops.length-1][1];
+  }
+
+  const bgStops=[[0,'#8fd3ff'],[0.14,'#9fd4e4'],[0.30,'#565f6e'],[0.46,'#221733'],[0.66,'#140608'],[1,'#000000']];
+  const logoBright=['#4285F4','#EA4335','#FBBC05','#4285F4','#34A853','#EA4335'];
+  const logoDark  =['#12306e','#5e0808','#6e4a00','#12306e','#0a4a22','#5e0808'];
+  const logoBlood =['#3a0a3a','#8a0000','#7a2a00','#3a0a3a','#0a3a12','#8a0000'];
+
+  const placeholders=[
+    ['جستجو در گوگل','سلام! امروز چی بسازیم؟ 🌈','بیا با هم بازی کنیم! ⭐'],
+    ['داری چی رو دنبال می‌کنی؟','بیا پایین‌تر...','کی توی اتاقته؟'],
+    ['نپرس کی داره نگاه می‌کنه','پشت سرت','نور رو خاموش کن'],
+    ['نرو','هنوز هم زنده‌ای؟','من اینجام. کنار تو.'],
+    ['دیر شده','بگرد پیدام کن','بالا و پایین یکیه']
+  ];
+
+  const body=document.body;
+  const logoSpans=[...document.querySelectorAll('#logo span')];
+  const tagline=document.getElementById('tagline');
+  const input=document.getElementById('searchInput');
+  const btn1=document.getElementById('btn1');
+  const btn2=document.getElementById('btn2');
+  const depth=document.getElementById('depth');
+  const flashlight=document.getElementById('flashlight');
+  const vignette=document.getElementById('vignette');
+  const scare=document.getElementById('scare');
+  const bloodBox=document.getElementById('blood');
+  const splatsBox=document.getElementById('splats');
+  const flashface=document.getElementById('flashface');
+  const toast=document.getElementById('toast');
+  const doodles=[...document.querySelectorAll('.doodle')];
+
+  const taglines=[
+    'سلام بچه‌ها! امروز چی کشف کنیم؟ 🌈',
+    'چرا داری پایین می‌ری؟ 🎈',
+    'نتایج جستجوی تو ذخیره شد. و من هم.',
+    'نگاهم کن. فقط نگاهم کن.',
+    'حالا دیدی؟'
+  ];
+  const btnTexts=[
+    ['جستجو در گوگل','احتمالاً خوش‌شانسم'],
+    ['پیداش کن','شاید دیر شده'],
+    ['بگرد پیداش کن','فرار کن'],
+    ['نپرس','فرار بزن'],
+    ['دیگه فراری نیست','پذیرش']
+  ];
+  const doodleSets=[
+    ['🌞','☁️','🎈','🍭','🦋','⭐'],
+    ['🌝','☁️','🎈','🍭','🦋','⭐'],
+    ['🌗','🌫️','🎈','🍬','🪳','👁️'],
+    ['🌑','🌫️','💀','🕷️','','👁️'],
+    ['🌑','🌫️','💀','🕷️','🦴','👁️']
+  ];
+  const upMessages=[
+    'چرا برمی‌گردی؟ بالا جای تو نیست.',
+    'هرچی بالا بری، من پایین‌ترم. همیشه.',
+    'ببین لوگو داره خون می‌چکه. عادت کن.',
+    'برگشتن فایده نداره. من با تو اومدم بالا.',
+    'این صفحه حافظه داره. فراموش نمی‌کنه چقدر پایین رفتی.'
+  ];
+
+  // blood drips
+  for(let i=0;i<22;i++){
+    const d=document.createElement('div');
+    d.className='drip';
+    d.style.left=(1+i*4.4+Math.random()*2.5)+'%';
+    d.style.setProperty('--h',(90+Math.random()*300)+'px');
+    d.style.animationDelay=(Math.random()*5)+'s';
+    d.style.animationDuration=(4+Math.random()*4)+'s';
+    bloodBox.appendChild(d);
+  }
+
+  // peripheral face flash
+  flashface.innerHTML=document.getElementById('face').outerHTML;
+  flashface.querySelector('svg').removeAttribute('id');
+
+  let stage=-1, scareDone=false, mx=innerWidth/2, my=innerHeight/2;
+  let peak=0, lastY=0, toastCooldown=0, toastTimer=null;
+
+  function setStage(s){
+    if(s===stage) return;
+    stage=s;
+    body.className='st'+s+(s>=3?' shake':'');
+    tagline.textContent=taglines[s];
+    btn1.textContent=btnTexts[s][0];
+    btn2.textContent=btnTexts[s][1];
+    input.placeholder=placeholders[s][Math.floor(Math.random()*placeholders[s].length)];
+    doodles.forEach((d,i)=>{ d.textContent=doodleSets[s][i]; });
+    document.getElementById('scrollHint').textContent =
+      s<2?'⬇️ براى دیدن بقیه اسکرول کن ⬇️':(s<4?'⬇️ پایین‌تر. هنوز جا هست. ⬇️':'⬇️ همین‌جا. دیگر جایی نیست. ⬇️');
+  }
+
+  function showToast(msg){
+    toast.textContent=msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(()=>toast.classList.remove('show'),2800);
+  }
+
+  function onScroll(){
+    const max=document.documentElement.scrollHeight-innerHeight;
+    const p=max>0?clamp(scrollY/max,0,1):0;
+    const goingUp=scrollY<lastY-4;
+    lastY=scrollY;
+    // peak-hold: ترس با برگشتن بالا از بین نمی‌ره
+    peak=Math.max(peak,p);
+    const pe=peak;
+
+    setStage(pe<0.16?0:pe<0.36?1:pe<0.60?2:pe<0.88?3:4);
+
+    body.style.background=ramp(bgStops,pe);
+
+    // logo colors
+    const darkT=smooth(0.15,0.5,pe), bloodT=smooth(0.55,0.85,pe);
+    logoSpans.forEach((sp,i)=>{
+      let c=lerpColor(logoBright[i],logoDark[i],darkT);
+      if(bloodT>0) c=lerpColor(logoBright[i],logoBlood[i],Math.max(darkT,bloodT));
+      sp.style.color=c;
+    });
+
+    // search results crossfade
+    const lp=smooth(0.20,0.40,pe);
+    document.querySelectorAll('.result').forEach(r=>{
+      r.querySelector('.layer.past').style.opacity=1-lp;
+      r.querySelector('.layer.future').style.opacity=lp;
+    });
+
+    flashlight.style.opacity=smooth(0.34,0.52,pe);
+    vignette.style.opacity=pe*0.9;
+    depth.textContent='عمق: '+Math.round(pe*666)+'m';
+
+    // random placeholder refresh in deep stages
+    if(stage>=2 && Math.random()<0.004){
+      const arr=placeholders[stage];
+      input.placeholder=arr[Math.floor(Math.random()*arr.length)];
+    }
+
+    // scrolling back up when corrupted: it gets worse, not better
+    if(goingUp && pe>0.25 && Date.now()>toastCooldown && Math.random()<0.6){
+      toastCooldown=Date.now()+6000;
+      showToast(upMessages[Math.floor(Math.random()*upMessages.length)]);
+    }
+
+    // jumpscare
+    if(pe>0.93 && !scareDone){
+      scareDone=true;
+      scare.classList.add('active');
+      scream();
+      setTimeout(()=>{ scare.classList.remove('active'); },2600);
+    }
+    if(pe<0.85) scareDone=false;
+  }
+
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll);
+
+  // mouse -> flashlight + eyes
+  addEventListener('mousemove',e=>{
+    mx=e.clientX; my=e.clientY;
+    document.documentElement.style.setProperty('--mx',mx+'px');
+    document.documentElement.style.setProperty('--my',my+'px');
+  });
+
+  const eyes=[...document.querySelectorAll('.eye')];
+  function trackEyes(){
+    eyes.forEach(eye=>{
+      const r=eye.getBoundingClientRect();
+      if(r.top<-60||r.bottom>innerHeight+60) return;
+      const cx=r.left+r.width/2, cy=r.top+r.height/2;
+      const ang=Math.atan2(my-cy,mx-cx);
+      const d=Math.min(7,Math.hypot(mx-cx,my-cy)/18);
+      eye.style.setProperty('--px',Math.cos(ang)*d+'px');
+      eye.style.setProperty('--py',Math.sin(ang)*d+'px');
+    });
+    requestAnimationFrame(trackEyes);
+  }
+  trackEyes();
+
+  // letter twitch
+  setInterval(()=>{
+    if(stage<1) return;
+    const sp=logoSpans[Math.floor(Math.random()*logoSpans.length)];
+    sp.classList.add('tw');
+    setTimeout(()=>sp.classList.remove('tw'),180+Math.random()*220);
+  },700);
+
+  // flicker
+  setInterval(()=>{
+    if(stage<2) return;
+    if(Math.random()<0.25){
+      body.classList.add('flick');
+      setTimeout(()=>body.classList.remove('flick'),60+Math.random()*90);
+    }
+  },1400);
+
+  // blood splats
+  setInterval(()=>{
+    if(stage<3) return;
+    const s=document.createElement('div');
+    s.className='splat';
+    const size=60+Math.random()*130;
+    s.style.width=size+'px'; s.style.height=size*(0.7+Math.random()*0.6)+'px';
+    s.style.left=(5+Math.random()*88)+'vw';
+    s.style.top=(5+Math.random()*85)+'vh';
+    splatsBox.appendChild(s);
+    setTimeout(()=>s.remove(),2500);
+  },1600);
+
+  // peripheral face flashes
+  function flashFace(){
+    if(stage>=3){
+      flashface.style.left=(8+Math.random()*70)+'vw';
+      flashface.style.top=(8+Math.random()*70)+'vh';
+      flashface.style.width=(110+Math.random()*160)+'px';
+      flashface.style.opacity=0.9;
+      setTimeout(()=>{ flashface.style.opacity=0; },140+Math.random()*160);
+    }
+    setTimeout(flashFace,3500+Math.random()*4000);
+  }
+  setTimeout(flashFace,4000);
+
+  /* ---------- audio ---------- */
+  let ctx=null, soundOn=true, beatTimer=null, whisperGain=null;
+  const soundBtn=document.getElementById('soundBtn');
+  soundBtn.addEventListener('click',()=>{
+    soundOn=!soundOn;
+    soundBtn.textContent=soundOn?'🔊':'🔇';
+    if(soundOn) ensureAudio();
+  });
+
+  function ensureAudio(){
+    if(!ctx){
+      try{ ctx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+      startWhisper();
+    }
+    if(ctx.state==='suspended') ctx.resume();
+    if(!beatTimer) scheduleBeat();
+  }
+  addEventListener('scroll',ensureAudio,{once:true,passive:true});
+  addEventListener('click',ensureAudio,{once:true});
+
+  function startWhisper(){
+    // زمزمه: نویز فیلترشده با نوسان آرام — از stage 2 به بعد شنیده می‌شه
+    const len=ctx.sampleRate*2;
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const data=buf.getChannelData(0);
+    for(let i=0;i<len;i++) data[i]=(Math.random()*2-1)*0.6;
+    const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
+    const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1100; bp.Q.value=0.9;
+    whisperGain=ctx.createGain(); whisperGain.gain.value=0;
+    const lfo=ctx.createOscillator(), lfoGain=ctx.createGain();
+    lfo.frequency.value=0.6; lfoGain.gain.value=0.5;
+    lfo.connect(lfoGain).connect(whisperGain.gain);
+    src.connect(bp).connect(whisperGain).connect(ctx.destination);
+    src.start(); lfo.start();
+  }
+
+  function thump(time,gainVal){
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(52,time);
+    o.frequency.exponentialRampToValueAtTime(34,time+0.14);
+    g.gain.setValueAtTime(0.0001,time);
+    g.gain.exponentialRampToValueAtTime(gainVal,time+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,time+0.18);
+    o.connect(g).connect(ctx.destination);
+    o.start(time); o.stop(time+0.22);
+  }
+  function scheduleBeat(){
+    if(!ctx) return;
+    const max=document.documentElement.scrollHeight-innerHeight;
+    const p=max>0?clamp(scrollY/max,0,1):0;
+    const pe=Math.max(peak,p);
+    if(whisperGain){
+      const wv=(soundOn&&stage>=2)?lerp(0.02,0.1,smooth(0.2,0.9,pe)):0;
+      whisperGain.gain.setTargetAtTime(wv,ctx.currentTime,0.6);
+    }
+    if(soundOn && pe>0.22 && ctx.state==='running'){
+      const t=ctx.currentTime+0.05;
+      const vol=lerp(0.12,0.5,smooth(0.22,0.9,pe));
+      thump(t,vol); thump(t+0.19,vol*0.7);
+    }
+    const interval=lerp(1300,360,smooth(0.22,0.9,pe));
+    beatTimer=setTimeout(scheduleBeat,interval);
+  }
+
+  function scream(){
+    if(!ctx||!soundOn) return;
+    const t=ctx.currentTime;
+    // noise burst
+    const len=ctx.sampleRate*1.1;
+    const buf=ctx.createBuffer(1,len,ctx.sampleRate);
+    const data=buf.getChannelData(0);
+    for(let i=0;i<len;i++) data[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.4);
+    const src=ctx.createBufferSource(); src.buffer=buf;
+    const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.setValueAtTime(2400,t);
+    bp.frequency.exponentialRampToValueAtTime(300,t+1); bp.Q.value=1.2;
+    const g=ctx.createGain(); g.gain.setValueAtTime(0.7,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+1.1);
+    src.connect(bp).connect(g).connect(ctx.destination);
+    src.start(t);
+    // descending shriek
+    const o=ctx.createOscillator(), og=ctx.createGain();
+    o.type='sawtooth';
+    o.frequency.setValueAtTime(950,t);
+    o.frequency.exponentialRampToValueAtTime(110,t+0.9);
+    og.gain.setValueAtTime(0.35,t);
+    og.gain.exponentialRampToValueAtTime(0.001,t+1);
+    o.connect(og).connect(ctx.destination);
+    o.start(t); o.stop(t+1.05);
+  }
+
+  document.getElementById('backBtn').addEventListener('click',()=>{
+    scrollTo({top:0,behavior:'smooth'});
+  });
+
+  onScroll();
+})();
+</script>
+</body>
+</html>
